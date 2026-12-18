@@ -149,3 +149,14 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Done:** All three functions implemented and tested. All success criteria pass: pytest (6 passed, 1 skipped), build_index.py (12 rules indexed), meal limit query cites FIN-001, FIN-099 blocked from citations, check.py (8/8 passed).
 
 **Decision:** Updating guide-state.md and audit.md, then staging files and checking for keys before commit.
+
+## Finish, 2026-12-18T16:28:12Z
+**Done:** Key check passed (no keys in staged files). Committed 9 files with message "Module 2: answers from the handbook". Commit hash: 6c07e7f
+
+**Module 2 complete:**
+- Three functions implemented: split_into_rules(), search(), found_rule_ids()
+- All tests pass (6 passed, 1 skipped)
+- Index builds with 12 rules
+- Real queries work: FIN-001 cited for meal limit, FIN-099 hallucination blocked
+- Code quality checks pass (8/8)
+- Working directory clean
