@@ -30,6 +30,30 @@ class GeminiAPIError(Exception):
 
 # Given: LangSmith records each call as an AI step, with its model, tokens and cost.
 # It reads the token counts from the "usage_metadata" in the dict you return.
+def log_retry(retry_state):
+    """Log retry attempts for observability."""
+    exception = retry_state.outcome.exception()
+    attempt_number = retry_state.attempt_number
+    logger.info(f"Gemini call attempt {attempt_number} failed: {exception}. Retrying...")
+
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=1, max=4),
+    before_sleep=log_retry
+)
+def _call_with_retry(message_text: str, system_instruction: str):
+    """Make the Gemini API call with retry logic."""
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    config = types.GenerateContentConfig(system_instruction=system_instruction)
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=message_text,
+        config=config
+    )
+    return response
+
+
 @traceable(run_type="llm", name="gemini_call",
            metadata={"ls_provider": "google_genai", "ls_model_name": MODEL_NAME})
 def call_gemini(message_text: str, system_instruction: str) -> dict:
@@ -49,4 +73,30 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    start_time = time.time()
+    
+    try:
+        response = _call_with_retry(message_text, system_instruction)
+    except Exception:
+        raise GeminiAPIError("Gemini API failed after 3 attempts")
+    
+    # Extract reply text, return empty string if none
+    reply = getattr(response, "text", "")
+    
+    # Extract token counts from usage_metadata
+    input_tokens = response.usage_metadata.prompt_token_count
+    output_tokens = response.usage_metadata.candidates_token_count
+    total_tokens = response.usage_metadata.total_token_count
+    
+    # Calculate total duration including retries
+    duration = time.time() - start_time
+    
+    return {
+        "reply": reply,
+        "usage_metadata": {
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": total_tokens
+        },
+        "duration": duration
+    }
