@@ -112,3 +112,14 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 **Done:** Tool implemented and tested. All success criteria pass: pytest (7 passed), tools_check.py for E017 (only EXP-0033), tools_check.py for E012 (EXP-0031, EXP-0027), check.py (8/8 passed).
 
 **Decision:** Updating guide-state.md and audit.md, then staging files and checking for keys before commit.
+
+## Finish, 2026-12-19T11:58:44Z
+**Done:** Key check passed (no keys in staged files). Committed 8 files with message "Module 3a: the claims tool". Commit hash: 78b753c
+
+**Module 3a complete:**
+- One MCP tool implemented: get_my_expense_claims
+- Security enforced: employees see only their own claims via _meta authentication
+- All tests pass (7 passed)
+- Tools_check.py verified for E017 (EXP-0033 only) and E012 (EXP-0031, EXP-0027)
+- Code quality checks pass (8/8)
+- Working directory clean
