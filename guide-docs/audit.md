@@ -156,3 +156,8 @@ Follow the classroom G.U.I.D.E. workflow in `.kiro/steering/`. Before you write 
 - Cost: Agent stops at 4 AI calls maximum (tested with fake model requesting 100 tool turns)
 
 **Ready for commit.**
+
+## Finish - Commit, 2026-12-19T12:52:10Z
+**Student said:** "Module 3b: implementing guards and agents"
+**Done:** Committed with message "Module 3b: implementing guards and agents" - 9 files changed, 960 insertions
+**Decision:** Module 3b complete, working tree clean
