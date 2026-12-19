@@ -52,3 +52,57 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+
+class GetMyExpenseClaimsInput(BaseModel):
+    """The checked input of get_my_expense_claims. No fields: the tool accepts no input."""
+    pass
+
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Get the authenticated employee's own expense claims.
+
+    Input: none (the tool automatically uses the authenticated employee's ID).
+
+    Returns: JSON array of expense claims, sorted newest first (by expense_date descending).
+    Each claim has these fields:
+    - claim_id: string, e.g., "EXP-0031"
+    - employee_id: string, e.g., "E012"
+    - expense_date: string in YYYY-MM-DD format, when the expense occurred
+    - vendor: string, the vendor name
+    - category: string (meal, local_conveyance, client_entertainment, etc.)
+    - amount: integer, the amount in rupees
+    - status: string (approved, pending, rejected)
+    - submitted_on: string in YYYY-MM-DD format, when the claim was submitted
+    """
+    # Get the authenticated employee ID from request metadata
+    asker_id = asker_id_from(ctx)
+    if not asker_id:
+        raise ValueError("No asker identified. This tool requires authentication.")
+    
+    logger.info("get_my_expense_claims called by %s", asker_id)
+    
+    # Read the expense claims CSV
+    import csv
+    from pathlib import Path
+    
+    claims_file = Path(__file__).parent.parent / "data" / "expense_claims.csv"
+    
+    with open(claims_file, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        # Filter to only this employee's claims
+        claims = [row for row in reader if row["employee_id"] == asker_id]
+    
+    # Sort by expense_date descending (newest first)
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
+    
+    # Convert amount to integer
+    for claim in claims:
+        claim["amount"] = int(claim["amount"])
+    
+    # Log if no claims found
+    if not claims:
+        logger.info("get_my_expense_claims called by %s - no claims found", asker_id)
+    
+    return json.dumps(claims, ensure_ascii=False)
