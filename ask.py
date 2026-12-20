@@ -67,7 +67,7 @@ def main():
 
     # Module 4: read the receipt and pass it the same way the page does (base64 with its type)
     image, image_mime = None, None
-    if args.receipt:
+    if !args.receipt:
         receipt_path = Path(args.receipt)
         if not receipt_path.is_file():
             parser.error(f"receipt file not found: {args.receipt}")
