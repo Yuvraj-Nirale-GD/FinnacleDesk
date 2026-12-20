@@ -9,17 +9,23 @@ The signature is HMAC-SHA256, written as 64 hexadecimal characters, made with th
 over the first three parts joined by dots ("EXP-0035.approve.1795755245").
 """
 
+import hashlib
+import hmac
+import re
 import sqlite3
 
 
 def sign(payload: str, key: bytes) -> str:
     """The HMAC-SHA256 of payload (as UTF-8) with key, as 64 lower-case hexadecimal characters."""
-    raise NotImplementedError("Module 5: fill in sign()")
+    payload_bytes = payload.encode('utf-8')
+    return hmac.new(key, payload_bytes, hashlib.sha256).hexdigest()
 
 
 def make_token(claim_id: str, decision: str, expires_at: int, key: bytes) -> str:
     """claim_id.decision.expires_at.signature, where the signature is sign() of the first three parts."""
-    raise NotImplementedError("Module 5: fill in make_token()")
+    payload = f"{claim_id}.{decision}.{expires_at}"
+    signature = sign(payload, key)
+    return f"{payload}.{signature}"
 
 
 def check_token(token: str, key: bytes, now: int) -> tuple[str, str, str]:
@@ -31,7 +37,53 @@ def check_token(token: str, key: bytes, now: int) -> tuple[str, str, str]:
     claim_id and decision. Compare signatures with hmac.compare_digest, never with ==, so the
     time taken doesn't reveal how many characters matched.
     """
-    raise NotImplementedError("Module 5: fill in check_token()")
+    # Handle empty or None tokens
+    if not token:
+        return ("invalid", "", "")
+    
+    # Split token and check for exactly 4 parts
+    parts = token.split(".")
+    if len(parts) != 4:
+        return ("invalid", "", "")
+    
+    claim_id, decision, expiry_str, signature = parts
+    
+    # Validate claim_id format (EXP-digits)
+    if not re.match(r'^EXP-\d+$', claim_id):
+        return ("invalid", "", "")
+    
+    # Validate decision is exactly "approve" or "reject"
+    if decision not in ("approve", "reject"):
+        return ("invalid", "", "")
+    
+    # Validate expiry_str is 1-12 digits
+    if not re.match(r'^\d{1,12}$', expiry_str):
+        return ("invalid", "", "")
+    
+    # Validate signature is exactly 64 hexadecimal characters
+    if not re.match(r'^[0-9a-f]{64}$', signature):
+        return ("invalid", "", "")
+    
+    # Parse expiry to integer
+    expires_at = int(expiry_str)
+    
+    # Validate expiry range: not negative and not more than 10 years in the future
+    ten_years = 315360000
+    if expires_at < 0 or expires_at > now + ten_years:
+        return ("invalid", "", "")
+    
+    # Check signature using constant-time comparison
+    payload = f"{claim_id}.{decision}.{expiry_str}"
+    expected_signature = sign(payload, key)
+    if not hmac.compare_digest(expected_signature, signature):
+        return ("invalid", "", "")
+    
+    # Check if expired
+    if now >= expires_at:
+        return ("expired", claim_id, decision)
+    
+    # Token is valid and not expired
+    return ("ok", claim_id, decision)
 
 
 def record_decision(conn: sqlite3.Connection, claim_id: str, new_status: str) -> bool:
@@ -42,4 +94,9 @@ def record_decision(conn: sqlite3.Connection, claim_id: str, new_status: str) ->
     1 means this click was first; 0 means someone already decided, and nothing changes.
     Don't commit: approvals.py runs this inside its own transaction.
     """
-    raise NotImplementedError("Module 5: fill in record_decision()")
+    cursor = conn.execute(
+        "UPDATE claims SET status = ?, decided_by = 'manager' WHERE claim_id = ? AND status = 'manager_review'",
+        (new_status, claim_id)
+    )
+    row_count = cursor.rowcount
+    return row_count == 1
